@@ -1,0 +1,50 @@
+name: titoo_live
+description: A professional streaming application
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  get: ^4.6.6
+  get_storage: ^2.1.1
+
+  # Network
+  dio: ^5.4.0
+
+  # UI
+  flutter_screenutil: ^5.9.0
+  google_fonts: ^6.1.0
+
+  # Utils
+  intl: ^0.18.1
+  pinput: ^6.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+
+  # Add Grenze font
+  fonts:
+    - family: Grenze
+      fonts:
+        - asset: assets/fonts/Grenze-Regular.ttf
+        - asset: assets/fonts/Grenze-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Grenze-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Grenze-Bold.ttf
+          weight: 700
