@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/theme/app_colors.dart';
 
 class CustomTextField extends StatelessWidget {
-  final TextEditingController controller;
+  final TextEditingController? controller;
   final String hintText;
   final String? labelText;
   final String? errorText;
@@ -21,10 +21,11 @@ class CustomTextField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final bool autofocus;
   final Color? fillColor;
+  final String? initialValue;
 
   const CustomTextField({
     super.key,
-    required this.controller,
+    this.controller,
     required this.hintText,
     this.labelText,
     this.errorText,
@@ -41,6 +42,7 @@ class CustomTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.autofocus = false,
     this.fillColor,
+    this.initialValue,
   });
 
   @override
@@ -64,14 +66,15 @@ class CustomTextField extends StatelessWidget {
             borderRadius: BorderRadius.circular(12.r),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: Colors.black.withOpacity(0.1),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
-          child: TextField(
+          child: TextFormField( // Changed to TextFormField for initialValue support
             controller: controller,
+            initialValue: initialValue,
             obscureText: obscureText,
             keyboardType: keyboardType,
             maxLines: maxLines,
@@ -91,7 +94,7 @@ class CustomTextField extends StatelessWidget {
               hintText: hintText,
               hintStyle: TextStyle(
                 fontSize: 16.sp,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: Colors.white.withOpacity(0.5),
                 fontWeight: FontWeight.w400,
               ),
               prefixIcon: prefixIcon,
@@ -102,7 +105,7 @@ class CustomTextField extends StatelessWidget {
                 color: AppColors.error,
               ),
               filled: true,
-              fillColor: fillColor ?? Colors.white.withValues(alpha: 0.05),
+              fillColor: fillColor ?? Colors.white.withOpacity(0.05),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 20.w,
                 vertical: 18.h,
@@ -110,21 +113,21 @@ class CustomTextField extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
                 borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withOpacity(0.2),
                   width: 1,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
                 borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withOpacity(0.2),
                   width: 1,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
                 borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: Colors.white.withOpacity(0.4),
                   width: 1,
                 ),
               ),

@@ -23,46 +23,16 @@ class LiveStreamGridItem extends StatelessWidget {
     this.frameType = FrameType.none,
   });
 
-  // Frame padding - how much space the frame takes
-  EdgeInsets get _framePadding {
-    switch (frameType) {
-      case FrameType.frame1:
-        return EdgeInsets.all(12.w);
-      case FrameType.simplegreen:
-        return EdgeInsets.all(14.w);
-      case FrameType.simpleRed:
-        return EdgeInsets.all(3.w);
-      case FrameType.none:
-      default:
-        return EdgeInsets.zero;
-    }
-  }
-
-  // Inner border radius for image clipping
-  double get _innerBorderRadius {
-    switch (frameType) {
-      case FrameType.frame1:
-        return 4.r;
-      case FrameType.simplegreen:
-        return 6.r;
-      case FrameType.simpleRed:
-        return 9.r;
-      case FrameType.none:
-      default:
-        return 12.r;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Layer 1: FRAME (Bottom - Shows First)
-        _buildFrame(),
-
-        // Layer 2: IMAGE (Inside Frame Area)
+        // Layer 1: IMAGE (Bottom - Slightly smaller to show frame)
         _buildImage(),
+
+        // Layer 2: FRAME (Overlays on top of image)
+        _buildFrame(),
 
         // Layer 3: OVERLAY CONTENT (Top - Badges, Name, Viewers)
         _buildOverlayContent(),
@@ -70,36 +40,96 @@ class LiveStreamGridItem extends StatelessWidget {
     );
   }
 
-  /// FRAME - Base layer (shown first/behind)
+  /// IMAGE - Base layer (inset to accommodate frame border)
+  Widget _buildImage() {
+    // Inset the image based on frame type to leave room for decorative border
+    final imageInset = _getFrameInset();
+
+    return Positioned(
+      top: imageInset,
+      left: imageInset,
+      right: imageInset,
+      bottom: imageInset,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8.r),
+        child: Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            return Container(
+              color: Colors.grey[900],
+              child: Center(
+                child: CircularProgressIndicator(
+                  value: loadingProgress.expectedTotalBytes != null
+                      ? loadingProgress.cumulativeBytesLoaded /
+                      loadingProgress.expectedTotalBytes!
+                      : null,
+                  strokeWidth: 2.w,
+                  color: Colors.white54,
+                ),
+              ),
+            );
+          },
+          errorBuilder: (context, error, stackTrace) => Container(
+            color: Colors.grey[800],
+            child: Center(
+              child: Icon(
+                Icons.person,
+                color: Colors.white54,
+                size: 40.sp,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Get the inset amount based on frame type
+  double _getFrameInset() {
+    switch (frameType) {
+      case FrameType.frame1:
+      case FrameType.frame2:
+        return 16.w; // Larger inset for decorative frames
+      case FrameType.simpleRed:
+      case FrameType.simplegreen:
+        return 0.0; // No inset for simple borders
+      case FrameType.none:
+        return 0.0;
+    }
+  }
+
+  /// FRAME - Overlays on top of image with proper sizing
   Widget _buildFrame() {
     switch (frameType) {
       case FrameType.frame1:
-        return Positioned.fill(
-          child: Image.asset(
-            'assets/images/frame-1.png',
-            fit: BoxFit.fill,
-            errorBuilder: (context, error, stackTrace) => Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.grey, width: 2.w),
-              ),
-            ),
-          ),
-        );
+        // return Positioned.fill(
+        //   child: Image.asset(
+        //     'assets/images/frame-1.png',
+        //     fit: BoxFit.fill, // Fill entire space for frame
+        //     errorBuilder: (context, error, stackTrace) => Container(
+        //       decoration: BoxDecoration(
+        //         borderRadius: BorderRadius.circular(12.r),
+        //         border: Border.all(color: Colors.grey, width: 3.w),
+        //       ),
+        //     ),
+        //   ),
+        // );
 
       case FrameType.frame2:
-        return Positioned.fill(
-          child: Image.asset(
-            'assets/images/frame-2.png',
-            fit: BoxFit.fill,
-            errorBuilder: (context, error, stackTrace) => Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.amber, width: 2.w),
-              ),
-            ),
-          ),
-        );
+        // return Positioned.fill(
+        //   child: Image.asset(
+        //     'assets/images/frame-1.png', // Use correct frame-2 asset
+        //     fit: BoxFit.fill, // Fill entire space for frame
+        //     errorBuilder: (context, error, stackTrace) => Container(
+        //       decoration: BoxDecoration(
+        //         borderRadius: BorderRadius.circular(12.r),
+        //         border: Border.all(color: Colors.amber, width: 3.w),
+        //       ),
+        //     ),
+        //   ),
+        // );
 
       case FrameType.simpleRed:
         return Container(
@@ -118,62 +148,23 @@ class LiveStreamGridItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
               color: const Color(0xFF0B5211),
-              width: 3.w,
+              width: 2.w,
             ),
           ),
         );
       case FrameType.none:
-      return const SizedBox.shrink();
+        return const SizedBox.shrink();
     }
-  }
-
-  /// IMAGE - Positioned inside the frame
-  Widget _buildImage() {
-    return Positioned.fill(
-      child: Padding(
-        padding: _framePadding,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(_innerBorderRadius),
-          child: Image.network(
-            imageUrl,
-            fit: BoxFit.cover,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return Container(
-                color: Colors.grey[900],
-                child: Center(
-                  child: CircularProgressIndicator(
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded /
-                        loadingProgress.expectedTotalBytes!
-                        : null,
-                    strokeWidth: 2.w,
-                    color: Colors.white54,
-                  ),
-                ),
-              );
-            },
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: Colors.grey[800],
-              child: Center(
-                child: Icon(
-                  Icons.person,
-                  color: Colors.white54,
-                  size: 40.sp,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   /// OVERLAY CONTENT - Top layer (badges, name, viewers)
   Widget _buildOverlayContent() {
+    final frameInset = _getFrameInset();
+    final contentPadding = frameInset + 8.w;
+
     return Positioned.fill(
       child: Padding(
-        padding: _framePadding + EdgeInsets.all(6.w),
+        padding: EdgeInsets.all(contentPadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -186,7 +177,7 @@ class LiveStreamGridItem extends StatelessWidget {
                 Row(
                   children: [
                     _buildVideoCallTag(),
-                    SizedBox(width: 6.w),
+                    SizedBox(width: 0.w),
                     _buildFlag(),
                   ],
                 ),
@@ -263,7 +254,7 @@ class LiveStreamGridItem extends StatelessWidget {
             '2k',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 12.sp,
+              fontSize: 10.sp,
               fontWeight: FontWeight.bold,
             ),
           ),

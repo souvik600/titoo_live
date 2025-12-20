@@ -8,7 +8,7 @@ class AppColors {
 
   // Background Colors
   static const Color background = Color(0xFF1A0E13);
-  static const Color backgroundLight = Color(0xFF2D1B23);
+  static const Color backgroundLight = Color(0xFF371C28);
   static const Color cardBackground = Color(0xFF3D2B33);
 
   // Text Colors

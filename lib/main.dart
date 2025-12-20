@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_storage/get_storage.dart';
 import 'app/bindings/initial_binding.dart';
+import 'app/services/api_service.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
@@ -11,13 +12,13 @@ import 'app/services/storage_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize GetStorage synchronously if possible, or just ensure main waits
+
+  // Initialize GetStorage
   await GetStorage.init();
 
-  // IMPORTANT: Initialize StorageService explicitly before running app
-  // This ensures _box is ready before any controller/binding tries to access it
+  // Initialize Core Services
   await Get.putAsync(() => StorageService().init());
+  await Get.putAsync(() => ApiService().init());
 
   // Set portrait orientation only
   await SystemChrome.setPreferredOrientations([
@@ -49,11 +50,11 @@ class MyApp extends StatelessWidget {
         return GetMaterialApp(
           title: 'Titoo Live',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.dark,
+          // theme: AppTheme.lightTheme,
+          // darkTheme: AppTheme.darkTheme,
+          // themeMode: ThemeMode.dark,
           initialBinding: InitialBinding(),
-          initialRoute: AppRoutes.LOGIN,
+          initialRoute: AppRoutes.HOME, // Changed from HOME to LOGIN
           getPages: AppPages.pages,
           defaultTransition: Transition.fade,
           transitionDuration: const Duration(milliseconds: 300),

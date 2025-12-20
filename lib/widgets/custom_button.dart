@@ -1,77 +1,59 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../core/theme/app_colors.dart';
+import 'package:titoo_live/core/theme/app_colors.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final Future<void> Function()? onPressed; // Changed from VoidCallback
   final bool isLoading;
   final Color? backgroundColor;
   final Color? textColor;
+  final double? width;
   final double? height;
-  final double? borderRadius;
-  final Widget? prefixIcon;
-  final Widget? suffixIcon;
 
   const CustomButton({
-    super.key,
+    Key? key,
     required this.text,
-    required this.onPressed,
+    this.onPressed,
     this.isLoading = false,
     this.backgroundColor,
     this.textColor,
+    this.width,
     this.height,
-    this.borderRadius,
-    this.prefixIcon,
-    this.suffixIcon,
-  });
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: height ?? 52.h,
-      width: double.infinity,
+      width: width ?? double.infinity,
+      height: height ?? 50,
       child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
+        onPressed: isLoading || onPressed == null
+            ? null
+            : () {
+          onPressed!(); // Call async function
+        },
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? AppColors.primary,
-          foregroundColor: textColor ?? AppColors.textWhite,
+          backgroundColor: AppColors.primaryDark,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius ?? 12.r),
+            borderRadius: BorderRadius.circular(12),
           ),
-          elevation: 0,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
         ),
         child: isLoading
-            ? SizedBox(
-          height: 24.h,
-          width: 24.w,
-          child: const CircularProgressIndicator(
-            strokeWidth: 2.5,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              AppColors.textWhite,
-            ),
+            ? const SizedBox(
+          height: 20,
+          width: 20,
+          child: CircularProgressIndicator(
+            color: Colors.white,
+            strokeWidth: 2,
           ),
         )
-            : Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (prefixIcon != null) ...[
-              prefixIcon!,
-              SizedBox(width: 8.w),
-            ],
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (suffixIcon != null) ...[
-              SizedBox(width: 8.w),
-              suffixIcon!,
-            ],
-          ],
+            : Text(
+          text,
+          style: TextStyle(
+            color: textColor ?? Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
