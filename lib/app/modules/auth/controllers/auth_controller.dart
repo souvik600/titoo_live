@@ -2,11 +2,12 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../../utils/api_exception.dart';
-import '../../../services/api_service.dart';
 import '../../../data/models/user_model.dart';
+import '../../../services/api_service.dart';
+import '../../../services/facebook_auth_service.dart';
+import '../../../services/google_auth_service.dart';
 import '../../../services/storage_service.dart';
-
+import '../../../../utils/api_exception.dart';
 
 enum AuthStatus {
   initial,
@@ -27,8 +28,6 @@ enum OtpStatus {
 
 class AuthController extends GetxController {
   static AuthController get to => Get.find<AuthController>();
-
-  // ═══════════════════════ OBSERVABLES ═════════════════════════════════════
 
   final Rx<AuthStatus> authStatus = AuthStatus.initial.obs;
   final Rx<OtpStatus> otpStatus = OtpStatus.initial.obs;
@@ -58,10 +57,8 @@ class AuthController extends GetxController {
       if (savedUser != null) {
         currentUser.value = savedUser;
         authStatus.value = AuthStatus.authenticated;
-        // Optionally fetch fresh user data
         await fetchUserProfile();
       } else {
-        // Token exists but no user data, fetch profile
         await fetchUserProfile();
       }
     } else {
@@ -71,7 +68,6 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ EMAIL LOGIN ═════════════════════════════════════
 
-  /// Login with email and password
   Future<bool> login({
     required String email,
     required String password,
@@ -113,7 +109,6 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ EMAIL REGISTER ══════════════════════════════════
 
-  /// Register with email
   Future<bool> register({
     required String email,
     required String password,
@@ -158,7 +153,6 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ OTP AUTHENTICATION ══════════════════════════════
 
-  /// Request OTP for phone number
   Future<bool> requestOtp(String phone) async {
     try {
       otpStatus.value = OtpStatus.sending;
@@ -187,7 +181,6 @@ class AuthController extends GetxController {
     }
   }
 
-  /// Verify OTP and authenticate
   Future<bool> verifyOtp({
     required String phone,
     required String code,
@@ -220,42 +213,124 @@ class AuthController extends GetxController {
     }
   }
 
-  /// Reset OTP status
   void resetOtpStatus() {
     otpStatus.value = OtpStatus.initial;
   }
 
-  // ═══════════════════════ SOCIAL LOGIN ════════════════════════════════════
+  // ═══════════════════════ FACEBOOK LOGIN ══════════════════════════════════
 
-  /// Login with Google
-  Future<bool> loginWithGoogle(String idToken) async {
-    return await _socialLogin('google', idToken);
-  }
-
-  /// Login with Facebook
+  /// Complete Facebook Login with user data
   Future<bool> loginWithFacebook(String accessToken) async {
     return await _socialLogin('facebook', accessToken);
   }
 
-  /// Login with Apple
+  /// Facebook login using FacebookAuthService
+  Future<bool> handleFacebookLogin() async {
+    try {
+      isLoading.value = true;
+      authStatus.value = AuthStatus.loading;
+      errorMessage.value = '';
+
+      debugPrint('🔵 Starting Facebook Authentication...');
+
+      // Use FacebookAuthService for login
+      final fbResult = await FacebookAuthService.to.login(
+        permissions: ['email', 'public_profile'],
+      );
+
+      if (!fbResult.success) {
+        throw ApiException(message: fbResult.errorMessage ?? 'Facebook login failed');
+      }
+
+      debugPrint('✅ Facebook Auth Success');
+      debugPrint('   Email: ${fbResult.email}');
+      debugPrint('   Name: ${fbResult.name}');
+      debugPrint('   User ID: ${fbResult.userId}');
+
+      // Send to backend
+      final success = await _socialLogin('facebook', fbResult.accessToken!);
+
+      if (!success) {
+        // If backend fails, logout from Facebook
+        await FacebookAuthService.to.logout();
+      }
+
+      return success;
+    } catch (e) {
+      _handleError(ApiException(message: e.toString()));
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+// ═══════════════════════ GOOGLE LOGIN ════════════════════════════════════
+
+  /// Google login using GoogleAuthService
+  Future<bool> handleGoogleLogin() async {
+    try {
+      isLoading.value = true;
+      authStatus.value = AuthStatus.loading;
+      errorMessage.value = '';
+
+      debugPrint('🔵 Starting Google Authentication...');
+
+      // Use GoogleAuthService for login
+      final googleResult = await GoogleAuthService.to.login();
+
+      if (!googleResult.success) {
+        throw ApiException(
+          message: googleResult.errorMessage ?? 'Google login failed',
+        );
+      }
+
+      debugPrint('✅ Google Auth Success');
+      debugPrint('   Email: ${googleResult.email}');
+      debugPrint('   Name: ${googleResult.name}');
+      debugPrint('   User ID: ${googleResult.userId}');
+
+      // Send to backend
+      final success = await _socialLogin('google', googleResult.idToken!);
+
+      if (!success) {
+        // If backend fails, logout from Google
+        await GoogleAuthService.to.logout();
+      }
+
+      return success;
+    } catch (e) {
+      _handleError(ApiException(message: e.toString()));
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // ═══════════════════════ APPLE LOGIN ═════════════════════════════════════
+
   Future<bool> loginWithApple(String identityToken) async {
     return await _socialLogin('apple', identityToken);
   }
 
-  /// Generic social login handler
+  // ═══════════════════════ GENERIC SOCIAL LOGIN ════════════════════════════
+
   Future<bool> _socialLogin(String provider, String token) async {
     try {
       isLoading.value = true;
       authStatus.value = AuthStatus.loading;
       errorMessage.value = '';
 
-      print('🔐 Attempting $provider login...');
+      debugPrint('🔐 Attempting $provider login...');
+      debugPrint('   Token length: ${token.length}');
 
       final response = await ApiService.to.socialLogin(provider, token);
 
+      debugPrint('📥 Response status: ${response.statusCode}');
+      debugPrint('📥 Response data: ${response.data}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         await _handleAuthSuccess(response.data);
-        print('✅ $provider login successful!');
+        debugPrint('✅ $provider login successful!');
         return true;
       } else {
         throw ApiException(
@@ -264,9 +339,12 @@ class AuthController extends GetxController {
         );
       }
     } on DioException catch (e) {
+      debugPrint('❌ DioException: ${e.message}');
+      debugPrint('❌ Response: ${e.response?.data}');
       _handleError(ApiException.fromDioError(e));
       return false;
     } catch (e) {
+      debugPrint('❌ Error: $e');
       _handleError(ApiException(message: e.toString()));
       return false;
     } finally {
@@ -276,7 +354,6 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ PROFILE MANAGEMENT ══════════════════════════════
 
-  /// Fetch current user's profile
   Future<bool> fetchUserProfile() async {
     try {
       final response = await ApiService.to.getMyProfile();
@@ -302,12 +379,11 @@ class AuthController extends GetxController {
       }
       return false;
     } catch (e) {
-      print('❌ Error fetching profile: $e');
+      debugPrint('❌ Error fetching profile: $e');
       return false;
     }
   }
 
-  /// Update user profile
   Future<bool> updateProfile({
     String? name,
     String? bio,
@@ -357,7 +433,6 @@ class AuthController extends GetxController {
     }
   }
 
-  /// Change password
   Future<bool> changePassword({
     required String oldPassword,
     required String newPassword,
@@ -393,10 +468,14 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ LOGOUT ══════════════════════════════════════════
 
-  /// Logout user
   Future<void> logout() async {
     try {
       isLoading.value = true;
+
+      // Logout from Facebook if logged in
+      if (FacebookAuthService.to.isLoggedIn) {
+        await FacebookAuthService.to.logout();
+      }
 
       // Clear local data
       StorageService.to.logout();
@@ -410,9 +489,9 @@ class AuthController extends GetxController {
       // Navigate to login
       Get.offAllNamed('/login');
 
-      print('✅ User logged out successfully');
+      debugPrint('✅ User logged out successfully');
     } catch (e) {
-      print('❌ Logout error: $e');
+      debugPrint('❌ Logout error: $e');
     } finally {
       isLoading.value = false;
     }
@@ -420,14 +499,13 @@ class AuthController extends GetxController {
 
   // ═══════════════════════ PRIVATE HELPERS ═════════════════════════════════
 
-  /// Handle successful authentication response
   Future<void> _handleAuthSuccess(dynamic data) async {
     try {
       // Extract token
       final token = data['token'] as String?;
       if (token != null && token.isNotEmpty) {
         StorageService.to.saveToken(token);
-        print('✅ Token saved');
+        debugPrint('✅ Token saved');
       }
 
       // Extract user data
@@ -436,7 +514,7 @@ class AuthController extends GetxController {
         final user = UserModel.fromJson(userData);
         currentUser.value = user;
         StorageService.to.saveUser(user);
-        print('✅ User data saved: ${user.name}');
+        debugPrint('✅ User data saved: ${user.name}');
       }
 
       authStatus.value = AuthStatus.authenticated;
@@ -446,17 +524,16 @@ class AuthController extends GetxController {
       // Navigate to home
       Get.offAllNamed('/home');
     } catch (e) {
-      print('❌ Error handling auth success: $e');
+      debugPrint('❌ Error handling auth success: $e');
       throw ApiException(message: 'Failed to process authentication');
     }
   }
 
-  /// Handle errors
   void _handleError(ApiException exception) {
     errorMessage.value = exception.message;
     authStatus.value = AuthStatus.error;
 
-    print('❌ Auth Error: ${exception.message}');
+    debugPrint('❌ Auth Error: ${exception.message}');
 
     Get.snackbar(
       'Error',
@@ -470,7 +547,6 @@ class AuthController extends GetxController {
     );
   }
 
-  /// Show success message
   void _showSuccess(String message) {
     Get.snackbar(
       'Success',
@@ -484,7 +560,6 @@ class AuthController extends GetxController {
     );
   }
 
-  /// Clear error
   void clearError() {
     errorMessage.value = '';
     if (authStatus.value == AuthStatus.error) {

@@ -1,3 +1,5 @@
+// lib/app/modules/profile/controllers/profile_controller.dart
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -5,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../data/models/user_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/auth_service.dart';
-
 
 class ProfileController extends GetxController {
   static ProfileController get to => Get.find<ProfileController>();
@@ -37,7 +38,13 @@ class ProfileController extends GetxController {
   UserModel? get currentUser => _authService.currentUser.value;
   bool get isLoggedIn => _authService.isLoggedIn.value;
   String get userName => currentUser?.displayName ?? 'User';
+
+  /// Full avatar URL (with base URL prepended if needed)
   String? get userAvatar => currentUser?.avatar;
+
+  /// Check if user has avatar
+  bool get hasUserAvatar => currentUser?.hasAvatar ?? false;
+
   String get userBio => currentUser?.displayBio ?? '';
   String get userEmail => currentUser?.displayEmail ?? '';
   String get userPhone => currentUser?.displayPhone ?? '';
@@ -53,7 +60,8 @@ class ProfileController extends GetxController {
 
   @override
   void onInit() {
-    super.onInit();    _initializeControllers();
+    super.onInit();
+    _initializeControllers();
     _setupListeners();
     refreshProfile();
   }
@@ -68,8 +76,15 @@ class ProfileController extends GetxController {
   void _setupListeners() {
     // Listen for user data changes
     ever(_authService.currentUser, (UserModel? user) {
-      if (user != null && !isEditing.value) {
-        _populateFields(user);
+      if (user != null) {
+        debugPrint('═══════════════════════════════════════');
+        debugPrint('📷 User Avatar URL (raw): ${user.avatarUrl}');
+        debugPrint('📷 User Avatar URL (full): ${user.avatar}');
+        debugPrint('═══════════════════════════════════════');
+
+        if (!isEditing.value) {
+          _populateFields(user);
+        }
       }
     });
   }
@@ -105,10 +120,6 @@ class ProfileController extends GetxController {
     Get.toNamed(AppRoutes.EDIT_PROFILE);
   }
 
-  // void navigateToChangePassword() {
-  //   Get.toNamed(AppRoutes.CHANGE_PASSWORD);
-  // }
-
   void navigateToSettings() {
     Get.toNamed(AppRoutes.SETTINGS);
   }
@@ -117,8 +128,13 @@ class ProfileController extends GetxController {
 
   Future<void> refreshProfile() async {
     isLoading.value = true;
-    await _authService.fetchUserProfile();
-    isLoading.value = false;
+    try {
+      await _authService.fetchUserProfile();
+    } catch (e) {
+      debugPrint('Error refreshing profile: $e');
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> updateProfile() async {
@@ -126,47 +142,62 @@ class ProfileController extends GetxController {
 
     isLoading.value = true;
 
-    bool success;
+    try {
+      bool success;
 
-    if (selectedAvatar.value != null) {
-      // Update with avatar
-      success = await _authService.updateProfileWithAvatar(
-        name: nameController.text.trim(),
-        bio: bioController.text.trim(),
-        location: locationController.text.trim(),
-        county: countyController.text.trim(),
-        gender: selectedGender.value,
-        privacy: selectedPrivacy.value,
-        avatar: selectedAvatar.value,
-      );
-    } else {
-      // Update without avatar
-      final dataToUpdate = {
-        'name': nameController.text.trim(),
-        'bio': bioController.text.trim(),
-        'location': locationController.text.trim(),
-        'county': countyController.text.trim(),
-        'gender': selectedGender.value,
-        'privacy': selectedPrivacy.value,
-      };
+      if (selectedAvatar.value != null) {
+        // Update with avatar
+        success = await _authService.updateProfileWithAvatar(
+          name: nameController.text.trim(),
+          bio: bioController.text.trim(),
+          location: locationController.text.trim(),
+          county: countyController.text.trim(),
+          gender: selectedGender.value,
+          privacy: selectedPrivacy.value,
+          avatar: selectedAvatar.value,
+        );
+      } else {
+        // Update without avatar
+        final dataToUpdate = {
+          'name': nameController.text.trim(),
+          'bio': bioController.text.trim(),
+          'location': locationController.text.trim(),
+          'county': countyController.text.trim(),
+          'gender': selectedGender.value,
+          'privacy': selectedPrivacy.value,
+        };
 
-      success = await _authService.updateProfile(dataToUpdate);
-    }
+        success = await _authService.updateProfile(dataToUpdate);
+      }
 
-    isLoading.value = false;
+      if (success) {
+        isEditing.value = false;
+        selectedAvatar.value = null;
 
-    if (success) {
-      isEditing.value = false;
-      selectedAvatar.value = null;
+        // Refresh profile to get updated data
+        await refreshProfile();
+
+        Get.snackbar(
+          'Success',
+          'Profile updated successfully!',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade100,
+          colorText: Colors.green.shade900,
+          margin: const EdgeInsets.all(10),
+        );
+        Get.back();
+      }
+    } catch (e) {
+      debugPrint('Error updating profile: $e');
       Get.snackbar(
-        'Success',
-        'Profile updated successfully!',
+        'Error',
+        'Failed to update profile',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade900,
-        margin: const EdgeInsets.all(10),
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade900,
       );
-      Get.back();
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -197,8 +228,10 @@ class ProfileController extends GetxController {
 
       if (image != null) {
         selectedAvatar.value = File(image.path);
+        debugPrint('📷 Selected avatar from gallery: ${image.path}');
       }
     } catch (e) {
+      debugPrint('Error picking image: $e');
       Get.snackbar('Error', 'Failed to pick image');
     }
   }
@@ -214,8 +247,10 @@ class ProfileController extends GetxController {
 
       if (image != null) {
         selectedAvatar.value = File(image.path);
+        debugPrint('📷 Selected avatar from camera: ${image.path}');
       }
     } catch (e) {
+      debugPrint('Error capturing image: $e');
       Get.snackbar('Error', 'Failed to capture image');
     }
   }
@@ -258,7 +293,7 @@ class ProfileController extends GetxController {
                 pickAvatarFromGallery();
               },
             ),
-            if (selectedAvatar.value != null || userAvatar != null)
+            if (selectedAvatar.value != null || hasUserAvatar)
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Colors.red,
@@ -312,8 +347,7 @@ class ProfileController extends GetxController {
   Widget _buildGenderOption(String value, String label, IconData icon) {
     return Obx(() => ListTile(
       leading: Icon(icon,
-          color:
-          selectedGender.value == value ? Colors.blue : Colors.grey),
+          color: selectedGender.value == value ? Colors.blue : Colors.grey),
       title: Text(label),
       trailing: selectedGender.value == value
           ? const Icon(Icons.check, color: Colors.blue)

@@ -20,8 +20,11 @@ dependencies:
   # UI
   flutter_screenutil: ^5.9.0
   google_fonts: ^6.1.0
-  country_code_picker: ^3.0.0 # Added for country selection
+  country_code_picker: ^3.0.0
   image_picker: ^1.0.7
+  country_flags: ^4.1.0
+  cached_network_image: ^3.4.1
+  country_picker: ^2.0.27
 
   # Utils
   intl: ^0.18.1
@@ -30,10 +33,13 @@ dependencies:
   # Social Login
   google_sign_in: ^6.1.5
   flutter_facebook_auth: ^6.0.4
+  connectivity_plus: ^7.0.0
 
   # Live Streaming
-  agora_rtc_engine: ^6.2.2
   permission_handler: ^11.0.1
+  zego_express_engine: ^3.22.1
+  uuid: ^4.5.2
+  share_plus: ^12.0.1
 
 dev_dependencies:
   flutter_test:

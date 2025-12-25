@@ -1,18 +1,22 @@
+// lib/app/modules/home/views/home_view.dart
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:titoo_live/app/modules/home/controllers/home_controller.dart';
-import 'package:titoo_live/app/modules/home/views/tabs/live_tab_view.dart';
-import 'package:titoo_live/app/modules/home/views/tabs/party_tab_view.dart';
-import 'package:titoo_live/app/modules/home/views/tabs/pk_tab_view.dart';
-import 'package:titoo_live/core/theme/app_colors.dart';
+import '../controllers/home_controller.dart';
+import 'tabs/live_tab_view.dart';
+import 'tabs/party_tab_view.dart';
+import 'tabs/pk_tab_view.dart';
 import '../widgets/home_banner.dart';
 import '../widgets/top_nav_bar.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    Get.put(HomeController());
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -26,17 +30,14 @@ class HomeView extends GetView<HomeController> {
                 controller: controller.pageController,
                 onPageChanged: controller.onPageChanged,
                 children: const [
-                  LiveTabView(),   // Index 0
-                  PartyTabView(),  // Index 1
-                  PKTabView(),     // Index 2
-                  // Add NearbyTabView and GameTabView here when created
-                  Center(child: Text('Nearby', style: TextStyle(color: Colors.white))), 
+                  LiveTabView(),
+                  PartyTabView(),
+                  PKTabView(),
+                  Center(child: Text('Nearby', style: TextStyle(color: Colors.white))),
                   Center(child: Text('Game', style: TextStyle(color: Colors.white))),
                 ],
               ),
-
             ),
-
           ],
         ),
       ),

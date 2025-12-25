@@ -1,13 +1,17 @@
+
+
 class UserModel {
   final String id;
   final String? email;
   final String? phone;
   final String? name;
-  final String? avatar;
+  final String? avatarUrl;
   final String? bio;
   final String? gender;
   final String? county;
   final String? location;
+  final String? country;      // Country name
+  final String? countryCode;  // Country code (e.g., "US", "IN", "KE")
   final String? privacy;
   final int? coins;
   final int? diamonds;
@@ -19,16 +23,20 @@ class UserModel {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  static const String mediaBaseUrl = 'http://188.166.176.26:4000';
+
   UserModel({
     required this.id,
     this.email,
     this.phone,
     this.name,
-    this.avatar,
+    this.avatarUrl,
     this.bio,
     this.gender,
     this.county,
     this.location,
+    this.country,
+    this.countryCode,
     this.privacy,
     this.coins,
     this.diamonds,
@@ -41,24 +49,48 @@ class UserModel {
     this.updatedAt,
   });
 
+  /// Returns the full avatar URL with base URL prepended if needed
+  String? get avatar {
+    if (avatarUrl == null || avatarUrl!.isEmpty) return null;
+    if (avatarUrl!.startsWith('http://') || avatarUrl!.startsWith('https://')) {
+      return avatarUrl;
+    }
+    return '$mediaBaseUrl$avatarUrl';
+  }
+
+  /// Get country flag emoji from country code
+  String? get countryFlag {
+    if (countryCode == null || countryCode!.length != 2) return null;
+    return countryCodeToEmoji(countryCode!);
+  }
+
+  /// Convert country code to flag emoji
+  static String countryCodeToEmoji(String countryCode) {
+    final int firstLetter = countryCode.codeUnitAt(0) - 0x41 + 0x1F1E6;
+    final int secondLetter = countryCode.codeUnitAt(1) - 0x41 + 0x1F1E6;
+    return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['_id'] ?? json['id'] ?? '',
       email: json['email'],
       phone: json['phone'],
       name: json['name'],
-      avatar: json['avatar'],
+      avatarUrl: json['avatarUrl'] ?? json['avatar'],
       bio: json['bio'],
       gender: json['gender'],
       county: json['county'],
       location: json['location'],
+      country: json['country'],
+      countryCode: json['countryCode'],
       privacy: json['privacy'],
       coins: json['coins'],
       diamonds: json['diamonds'],
       followers: json['followers'],
       following: json['following'],
       isVerified: json['isVerified'],
-      isBanned: json['isBanned'],
+      isBanned: json['banned'] ?? json['isBanned'],
       blacklist: json['blacklist'] != null
           ? List<String>.from(json['blacklist'])
           : null,
@@ -77,11 +109,13 @@ class UserModel {
       'email': email,
       'phone': phone,
       'name': name,
-      'avatar': avatar,
+      'avatarUrl': avatarUrl,
       'bio': bio,
       'gender': gender,
       'county': county,
       'location': location,
+      'country': country,
+      'countryCode': countryCode,
       'privacy': privacy,
       'coins': coins,
       'diamonds': diamonds,
@@ -100,11 +134,13 @@ class UserModel {
     String? email,
     String? phone,
     String? name,
-    String? avatar,
+    String? avatarUrl,
     String? bio,
     String? gender,
     String? county,
     String? location,
+    String? country,
+    String? countryCode,
     String? privacy,
     int? coins,
     int? diamonds,
@@ -121,11 +157,13 @@ class UserModel {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       name: name ?? this.name,
-      avatar: avatar ?? this.avatar,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
       bio: bio ?? this.bio,
       gender: gender ?? this.gender,
       county: county ?? this.county,
       location: location ?? this.location,
+      country: country ?? this.country,
+      countryCode: countryCode ?? this.countryCode,
       privacy: privacy ?? this.privacy,
       coins: coins ?? this.coins,
       diamonds: diamonds ?? this.diamonds,
@@ -140,15 +178,19 @@ class UserModel {
   }
 
   // Helper getters
-  String get displayName => name ?? 'User';
-  String get displayBio => bio ?? 'No bio yet';
-  String get displayLocation => location ?? county ?? 'Unknown';
-  String get displayGender => gender ?? 'Not specified';
-  String get displayEmail => email ?? 'No email';
-  String get displayPhone => phone ?? 'No phone';
+  String get displayName => name?.isNotEmpty == true ? name! : 'User';
+  String get displayBio => bio?.isNotEmpty == true ? bio! : 'No bio yet';
+  String get displayLocation => location?.isNotEmpty == true
+      ? location!
+      : (county?.isNotEmpty == true ? county! : 'Unknown');
+  String get displayGender => gender?.isNotEmpty == true ? gender! : 'Not specified';
+  String get displayEmail => email?.isNotEmpty == true ? email! : 'No email';
+  String get displayPhone => phone?.isNotEmpty == true ? phone! : 'No phone';
+  String get displayCountry => country?.isNotEmpty == true ? country! : 'Not set';
+  bool get hasAvatar => avatar != null && avatar!.isNotEmpty;
 
   @override
   String toString() {
-    return 'UserModel(id: $id, name: $name, email: $email)';
+    return 'UserModel(id: $id, name: $name, email: $email, country: $country, countryCode: $countryCode)';
   }
 }

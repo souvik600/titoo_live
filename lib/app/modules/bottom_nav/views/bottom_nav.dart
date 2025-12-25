@@ -17,7 +17,7 @@ class BottomNavView extends GetView<BottomNavController> {
     final List<Widget> pages = [
       const HomeView(),        // Index 0
       const ExploreView(),     // Index 1
-      const LiveView(),        // Index 2 (Center Button / Live)
+      const LiveView(),        // Index 2
       const ChatView(),        // Index 3 (chat)
       const ProfileView(),     // Index 4 (Profile)
     ];

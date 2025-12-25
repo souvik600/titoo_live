@@ -15,11 +15,16 @@ abstract class AppRoutes {
   static const PROFILE = '/profile';
   static const EDIT_PROFILE = '/edit-profile';
   static const CHAT = '/chat';
-  static const CHAT_DETAIL = '/chat-detail'; // Added route
+  static const CHAT_DETAIL = '/chat-detail';
   static const LIVE = '/live';
   static const SETTINGS = '/settings';
+  static const CREATE_PASSWORD = '/create-password';
+  static const CHANGE_PASSWORD = '/change-password';
+  static const LINKED_ACCOUNTS = '/linked-accounts';
+  static const USER_PROFILE = '/user_profile';
 
   // Future Routes (for 80+ screens)
+  static const LIVE_VIEWER = '/live/viewer';
   static const LIVE_STREAM = '/live-stream';
   static const DISCOVER = '/discover';
   static const NOTIFICATIONS = '/notifications';

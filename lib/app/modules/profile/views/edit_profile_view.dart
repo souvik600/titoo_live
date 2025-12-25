@@ -1,6 +1,8 @@
+import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../controllers/profile_controller.dart';
 
 class EditProfileView extends GetView<ProfileController> {
@@ -17,17 +19,14 @@ class EditProfileView extends GetView<ProfileController> {
             colors: [
               Color(0xFF8B1538),
               Color(0xFF6B1329),
-              Color(0xFF4A4A4A), // Gray bottom
+              Color(0xFF4A4A4A),
             ],
             stops: [0.0, 0.3, 0.5],
           ),
         ),
         child: Column(
           children: [
-            // Profile Header Section
             _buildProfileHeader(),
-
-            // Form Section with Gray Background
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -48,7 +47,6 @@ class EditProfileView extends GetView<ProfileController> {
                         maxLength: 18,
                       ),
                       SizedBox(height: 20.h),
-
                       _buildTextField(
                         'Bio',
                         controller.bioController,
@@ -56,90 +54,23 @@ class EditProfileView extends GetView<ProfileController> {
                         maxLines: 2,
                       ),
                       SizedBox(height: 20.h),
-
                       _buildTextField(
                         'Location',
                         controller.locationController,
                         maxLength: 30,
                       ),
                       SizedBox(height: 20.h),
-
                       _buildTextField(
                         'County/District',
                         controller.countyController,
                         maxLength: 30,
                       ),
                       SizedBox(height: 20.h),
-
                       _buildGenderField(),
                       SizedBox(height: 20.h),
-
                       _buildPrivacyField(),
                       SizedBox(height: 30.h),
-
-                      // Save and Cancel Buttons
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Obx(() => ElevatedButton(
-                              onPressed: controller.isLoading.value
-                                  ? null
-                                  : controller.cancelEdit,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white.withValues(alpha: 0.1),
-                                foregroundColor: Colors.white,
-                                minimumSize: Size(double.infinity, 50.h),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )),
-                          ),
-                          SizedBox(width: 16.w),
-                          Expanded(
-                            child: Obx(() => ElevatedButton(
-                              onPressed: controller.isLoading.value
-                                  ? null
-                                  : controller.updateProfile,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF8B1538),
-                                foregroundColor: Colors.white,
-                                minimumSize: Size(double.infinity, 50.h),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                                elevation: 3,
-                              ),
-                              child: controller.isLoading.value
-                                  ? SizedBox(
-                                height: 20.h,
-                                width: 20.w,
-                                child: const CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                                  : Text(
-                                'Save Changes',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )),
-                          ),
-                        ],
-                      ),
-
+                      _buildActionButtons(),
                       SizedBox(height: 40.h),
                     ],
                   ),
@@ -188,13 +119,11 @@ class EditProfileView extends GetView<ProfileController> {
               ),
             ),
           ),
-
           SafeArea(
             bottom: false,
             child: Column(
               children: [
                 SizedBox(height: 10.h),
-
                 // Top navigation
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -213,172 +142,19 @@ class EditProfileView extends GetView<ProfileController> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(width: 48.w), // Balance the back button
+                      SizedBox(width: 48.w),
                     ],
                   ),
                 ),
-
                 SizedBox(height: 10.h),
-
                 // Avatar with image picker
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 140.w,
-                      height: 140.h,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFFFD700),
-                            Color(0xFFFF8C00),
-                            Color(0xFFE24A4A),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            blurRadius: 25,
-                            spreadRadius: 5,
-                          ),
-                        ],
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(5.w),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Color(0xFF3D0A1A),
-                          ),
-                          child: Obx(() {
-                            return Padding(
-                              padding: EdgeInsets.all(3.w),
-                              child: ClipOval(
-                                child: _buildAvatarImage(),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                    ),
-
-                    // Camera icon
-                    Positioned(
-                      bottom: 5.h,
-                      right: 5.w,
-                      child: GestureDetector(
-                        onTap: controller.showAvatarPicker,
-                        child: Container(
-                          padding: EdgeInsets.all(10.w),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.2),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(Icons.camera_alt, color: Colors.black, size: 18.sp),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
+                _buildAvatarSection(),
                 SizedBox(height: 16.h),
-
                 // ID and Name
-                Obx(() {
-                  final user = controller.currentUser;
-                  return Column(
-                    children: [
-                      // ID
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(6.r),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 16.w,
-                                  height: 12.h,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF01411C),
-                                    borderRadius: BorderRadius.circular(2.r),
-                                  ),
-                                  child: Center(
-                                    child: Icon(Icons.star_rounded, color: Colors.white, size: 8.sp),
-                                  ),
-                                ),
-                                SizedBox(width: 4.w),
-                                Text(
-                                  'ID:${user?.id ?? 'N/A'}',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: 8.h),
-
-                      // User name
-                      Text(
-                        user?.name ?? 'User',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  );
-                }),
-
+                _buildUserInfo(),
                 SizedBox(height: 12.h),
-
                 // Level badges
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildLevelBadge('Lv1', Icons.shield_outlined, const Color(0xFF4A90E2)),
-                    SizedBox(width: 8.w),
-                    _buildLevelBadge('Lv1', Icons.favorite, const Color(0xFFE24A4A)),
-                    SizedBox(width: 8.w),
-                    Obx(() {
-                      final gender = controller.selectedGender.value;
-                      return Container(
-                        padding: EdgeInsets.all(8.w),
-                        decoration: BoxDecoration(
-                          color: _getGenderColor(gender),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _getGenderIcon(gender),
-                          color: Colors.white,
-                          size: 16.sp,
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-
+                _buildLevelBadges(),
                 SizedBox(height: 20.h),
               ],
             ),
@@ -388,37 +164,114 @@ class EditProfileView extends GetView<ProfileController> {
     );
   }
 
+  Widget _buildAvatarSection() {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 140.w,
+          height: 140.h,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFFFD700),
+                Color(0xFFFF8C00),
+                Color(0xFFE24A4A),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 25,
+                spreadRadius: 5,
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(5.w),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF3D0A1A),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(3.w),
+                child: ClipOval(
+                  child: Obx(() => _buildAvatarImage()),
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Camera icon
+        Positioned(
+          bottom: 5.h,
+          right: 5.w,
+          child: GestureDetector(
+            onTap: controller.showAvatarPicker,
+            child: Container(
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.2),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(Icons.camera_alt, color: Colors.black, size: 18.sp),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAvatarImage() {
-    // Check if there's a newly selected avatar
+    // Priority 1: Newly selected avatar from file picker
     if (controller.selectedAvatar.value != null) {
       return Image.file(
         controller.selectedAvatar.value!,
         fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
       );
     }
 
-    // Otherwise show current user avatar or default
-    final user = controller.currentUser;
-    if (user?.avatar != null && user!.avatar!.isNotEmpty) {
-      return Image.network(
-        user.avatar!,
+    // Priority 2: Current user avatar from server
+    final avatarUrl = controller.userAvatar;
+
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+      debugPrint('🖼️ Loading avatar from: $avatarUrl');
+
+      return CachedNetworkImage(
+        imageUrl: avatarUrl,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _buildDefaultAvatar(),
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Center(
+        width: double.infinity,
+        height: double.infinity,
+        placeholder: (context, url) => Container(
+          color: const Color(0xFF3D0A1A),
+          child: Center(
             child: CircularProgressIndicator(
-              value: loadingProgress.expectedTotalBytes != null
-                  ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                  : null,
               color: Colors.white,
-              strokeWidth: 2,
+              strokeWidth: 2.w,
             ),
-          );
+          ),
+        ),
+        errorWidget: (context, url, error) {
+          debugPrint('❌ Avatar load error: $error for URL: $url');
+          return _buildDefaultAvatar();
         },
       );
     }
 
+    // Priority 3: Default avatar
     return _buildDefaultAvatar();
   }
 
@@ -437,6 +290,164 @@ class EditProfileView extends GetView<ProfileController> {
     );
   }
 
+  Widget _buildUserInfo() {
+    return Obx(() {
+      final user = controller.currentUser;
+      return Column(
+        children: [
+          // ID
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(6.r),
+                ),
+                child: Row(
+                  children: [
+                    if (user!.county != null && user.county!.isNotEmpty) ...[
+                      Container(
+                        width: 28.w,
+                        height: 20.h,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4.r),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.4),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3.r),
+                          child: CountryFlag.fromCountryCode(
+                            _getCountryCode(user.county!),
+                          ),
+                        ),
+                      ),
+
+                    ],
+                    SizedBox(width: 4.w),
+                    Text(
+                      'ID:${user?.id ?? 'N/A'}',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          // User name
+          Text(
+            user?.name ?? 'User',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 22.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _buildLevelBadges() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _buildLevelBadge('Lv1', Icons.shield_outlined, const Color(0xFF4A90E2)),
+        SizedBox(width: 8.w),
+        _buildLevelBadge('Lv1', Icons.favorite, const Color(0xFFE24A4A)),
+        SizedBox(width: 8.w),
+        Obx(() {
+          final gender = controller.selectedGender.value;
+          return Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(
+              color: _getGenderColor(gender),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              _getGenderIcon(gender),
+              color: Colors.white,
+              size: 16.sp,
+            ),
+          );
+        }),
+      ],
+    );
+  }
+  String _getCountryCode(String countryName) {
+    final countryMap = {
+      'bangladesh': 'BD',
+      'india': 'IN',
+      'pakistan': 'PK',
+      'united states': 'US',
+      'usa': 'US',
+      'united kingdom': 'GB',
+      'uk': 'GB',
+      'canada': 'CA',
+      'australia': 'AU',
+      'germany': 'DE',
+      'france': 'FR',
+      'italy': 'IT',
+      'spain': 'ES',
+      'japan': 'JP',
+      'china': 'CN',
+      'brazil': 'BR',
+      'mexico': 'MX',
+      'russia': 'RU',
+      'south korea': 'KR',
+      'indonesia': 'ID',
+      'turkey': 'TR',
+      'saudi arabia': 'SA',
+      'netherlands': 'NL',
+      'switzerland': 'CH',
+      'sweden': 'SE',
+      'poland': 'PL',
+      'belgium': 'BE',
+      'norway': 'NO',
+      'austria': 'AT',
+      'ireland': 'IE',
+      'denmark': 'DK',
+      'finland': 'FI',
+      'portugal': 'PT',
+      'greece': 'GR',
+      'czech republic': 'CZ',
+      'romania': 'RO',
+      'vietnam': 'VN',
+      'philippines': 'PH',
+      'thailand': 'TH',
+      'malaysia': 'MY',
+      'singapore': 'SG',
+      'egypt': 'EG',
+      'south africa': 'ZA',
+      'nigeria': 'NG',
+      'argentina': 'AR',
+      'colombia': 'CO',
+      'chile': 'CL',
+      'peru': 'PE',
+      'venezuela': 'VE',
+      'ukraine': 'UA',
+      'new zealand': 'NZ',
+    };
+
+    String normalized = countryName.toLowerCase().trim();
+    return countryMap[normalized] ?? 'BD'; // Default to Bangladesh
+  }
+
   Widget _buildLevelBadge(String level, IconData icon, Color color) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
@@ -451,10 +462,74 @@ class EditProfileView extends GetView<ProfileController> {
           SizedBox(width: 4.w),
           Text(
             level,
-            style: TextStyle(color: Colors.white, fontSize: 11.sp, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildActionButtons() {
+    return Row(
+      children: [
+        Expanded(
+          child: Obx(() => ElevatedButton(
+            onPressed: controller.isLoading.value ? null : controller.cancelEdit,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.1),
+              foregroundColor: Colors.white,
+              minimumSize: Size(double.infinity, 50.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
+              ),
+              elevation: 0,
+            ),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          )),
+        ),
+        SizedBox(width: 16.w),
+        Expanded(
+          child: Obx(() => ElevatedButton(
+            onPressed: controller.isLoading.value ? null : controller.updateProfile,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8B1538),
+              foregroundColor: Colors.white,
+              minimumSize: Size(double.infinity, 50.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              elevation: 3,
+            ),
+            child: controller.isLoading.value
+                ? SizedBox(
+              height: 20.h,
+              width: 20.w,
+              child: const CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            )
+                : Text(
+              'Save Changes',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          )),
+        ),
+      ],
     );
   }
 
@@ -497,10 +572,10 @@ class EditProfileView extends GetView<ProfileController> {
                       ),
                       hintStyle: const TextStyle(color: Colors.white54),
                       contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-                      counterText: '', // Hide default counter
+                      counterText: '',
                     ),
                     onChanged: (value) {
-                      setState(() {}); // Update counter
+                      setState(() {});
                     },
                   ),
                 ),
@@ -539,141 +614,62 @@ class EditProfileView extends GetView<ProfileController> {
           final selectedGender = controller.selectedGender.value;
           return Row(
             children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    controller.selectedGender.value = 'male';
-                    controller.genderController.text = 'male';
-                  },
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 24.w,
-                        height: 24.h,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selectedGender == 'male' ? Colors.white : Colors.white54,
-                            width: 2,
-                          ),
-                        ),
-                        child: selectedGender == 'male'
-                            ? Center(
-                          child: Container(
-                            width: 14.w,
-                            height: 14.h,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                            ),
-                          ),
-                        )
-                            : null,
-                      ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'Male',
-                        style: TextStyle(
-                          color: selectedGender == 'male' ? Colors.white : Colors.white54,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    controller.selectedGender.value = 'female';
-                    controller.genderController.text = 'female';
-                  },
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 24.w,
-                        height: 24.h,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selectedGender == 'female' ? Colors.white : Colors.white54,
-                            width: 2,
-                          ),
-                        ),
-                        child: selectedGender == 'female'
-                            ? Center(
-                          child: Container(
-                            width: 14.w,
-                            height: 14.h,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                            ),
-                          ),
-                        )
-                            : null,
-                      ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'Female',
-                        style: TextStyle(
-                          color: selectedGender == 'female' ? Colors.white : Colors.white54,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    controller.selectedGender.value = 'other';
-                    controller.genderController.text = 'other';
-                  },
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 24.w,
-                        height: 24.h,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selectedGender == 'other' ? Colors.white : Colors.white54,
-                            width: 2,
-                          ),
-                        ),
-                        child: selectedGender == 'other'
-                            ? Center(
-                          child: Container(
-                            width: 14.w,
-                            height: 14.h,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                            ),
-                          ),
-                        )
-                            : null,
-                      ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'Other',
-                        style: TextStyle(
-                          color: selectedGender == 'other' ? Colors.white : Colors.white54,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _buildGenderRadio('male', 'Male', selectedGender),
+              _buildGenderRadio('female', 'Female', selectedGender),
+              _buildGenderRadio('other', 'Other', selectedGender),
             ],
           );
         }),
         SizedBox(height: 12.h),
         Divider(color: Colors.white.withValues(alpha: 0.3), height: 1.h),
       ],
+    );
+  }
+
+  Widget _buildGenderRadio(String value, String label, String selectedGender) {
+    final isSelected = selectedGender == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          controller.selectedGender.value = value;
+          controller.genderController.text = value;
+        },
+        child: Row(
+          children: [
+            Container(
+              width: 24.w,
+              height: 24.h,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? Colors.white : Colors.white54,
+                  width: 2,
+                ),
+              ),
+              child: isSelected
+                  ? Center(
+                child: Container(
+                  width: 14.w,
+                  height: 14.h,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                  ),
+                ),
+              )
+                  : null,
+            ),
+            SizedBox(width: 12.w),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white54,
+                fontSize: 16.sp,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -694,85 +690,50 @@ class EditProfileView extends GetView<ProfileController> {
           final selectedPrivacy = controller.selectedPrivacy.value;
           return Row(
             children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => controller.selectedPrivacy.value = 'public',
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
-                    decoration: BoxDecoration(
-                      color: selectedPrivacy == 'public'
-                          ? Colors.white.withValues(alpha: 0.2)
-                          : Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(
-                        color: selectedPrivacy == 'public'
-                            ? Colors.white.withValues(alpha: 0.5)
-                            : Colors.white.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.public,
-                          color: selectedPrivacy == 'public' ? Colors.white : Colors.white54,
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          'Public',
-                          style: TextStyle(
-                            color: selectedPrivacy == 'public' ? Colors.white : Colors.white54,
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              _buildPrivacyOption('public', 'Public', Icons.public, selectedPrivacy),
               SizedBox(width: 12.w),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => controller.selectedPrivacy.value = 'private',
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
-                    decoration: BoxDecoration(
-                      color: selectedPrivacy == 'private'
-                          ? Colors.white.withValues(alpha: 0.2)
-                          : Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(
-                        color: selectedPrivacy == 'private'
-                            ? Colors.white.withValues(alpha: 0.5)
-                            : Colors.white.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.lock,
-                          color: selectedPrivacy == 'private' ? Colors.white : Colors.white54,
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          'Private',
-                          style: TextStyle(
-                            color: selectedPrivacy == 'private' ? Colors.white : Colors.white54,
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              _buildPrivacyOption('private', 'Private', Icons.lock, selectedPrivacy),
             ],
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildPrivacyOption(String value, String label, IconData icon, String selectedPrivacy) {
+    final isSelected = selectedPrivacy == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => controller.selectedPrivacy.value = value,
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(
+              color: isSelected ? Colors.white.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? Colors.white : Colors.white54,
+                size: 20.sp,
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.white54,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

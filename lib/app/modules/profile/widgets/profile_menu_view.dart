@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:titoo_live/app/routes/app_routes.dart';
 import '../controllers/profile_controller.dart';
 
 class ProfileMenuView extends GetView<ProfileController> {
@@ -21,9 +22,7 @@ class ProfileMenuView extends GetView<ProfileController> {
                   'Diamond Store',
                   'assets/images/diamond_store_bg.png',
                       () {
-                    // Navigate to Diamond Store
-                    // Get.toNamed(AppRoutes.DIAMOND_STORE);
-                    Get.snackbar('Info', 'Diamond Store coming soon!');
+                    Get.toNamed(AppRoutes.WALLET); // Navigate to Wallet
                   },
                 ),
               ),
@@ -33,9 +32,7 @@ class ProfileMenuView extends GetView<ProfileController> {
                   'Income Balance',
                   'assets/images/income_balance_bg.png',
                       () {
-                    // Navigate to Income Balance
-                    // Get.toNamed(AppRoutes.INCOME_BALANCE);
-                    Get.snackbar('Info', 'Income Balance coming soon!');
+                    Get.toNamed(AppRoutes.WALLET); // Navigate to Wallet
                   },
                 ),
               ),
@@ -57,82 +54,61 @@ class ProfileMenuView extends GetView<ProfileController> {
                 icon: Icons.live_tv,
                 label: 'Apply for host',
                 iconAsset: 'assets/icons/host.png',
-                onTap: () {
-                  // Navigate to Apply Host
-                  Get.snackbar('Info', 'Apply for Host coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Apply for Host coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.business_center,
                 label: 'Apply for agency',
                 iconAsset: 'assets/icons/agancy.png',
-                onTap: () {
-                  // Navigate to Apply Agency
-                  Get.snackbar('Info', 'Apply for Agency coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Apply for Agency coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.payment,
                 label: 'Google Recharge',
                 iconAsset: 'assets/icons/google_recharge.png',
-                onTap: () {
-                  // Navigate to Google Recharge
-                  Get.snackbar('Info', 'Google Recharge coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Google Recharge coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.visibility,
                 label: 'Recently Visitors',
                 iconAsset: 'assets/icons/visitors.png',
-                onTap: () {
-                  // Navigate to Visitors
-                  Get.snackbar('Info', 'Recently Visitors coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Recently Visitors coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.military_tech,
                 label: 'User Level',
                 iconAsset: 'assets/icons/level.png',
-                onTap: () {
-                  // Navigate to User Level
-                  Get.snackbar('Info', 'User Level coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'User Level coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.family_restroom,
                 label: 'Family',
                 iconAsset: 'assets/icons/family.png',
-                onTap: () {
-                  // Navigate to Family
-                  Get.snackbar('Info', 'Family coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Family coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.workspace_premium,
                 label: 'SVIP',
                 iconAsset: 'assets/icons/svip.png',
-                onTap: () {
-                  // Navigate to SVIP
-                  Get.snackbar('Info', 'SVIP coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'SVIP coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.store,
                 label: 'Mall',
                 iconAsset: 'assets/icons/mall.png',
-                onTap: () {
-                  // Navigate to Mall
-                  Get.snackbar('Info', 'Mall coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Mall coming soon!'),
               ),
               _buildGridItem(
                 icon: Icons.support_agent,
                 label: 'Support Team',
                 iconAsset: 'assets/icons/support.png',
-                onTap: () {
-                  // Navigate to Support
-                  Get.snackbar('Info', 'Support Team coming soon!');
-                },
+                onTap: () => Get.snackbar('Info', 'Support Team coming soon!'),
+              ),
+               _buildGridItem(
+                icon: Icons.account_balance_wallet,
+                label: 'Wallet',
+                iconAsset: 'assets/icons/wallet.png',
+                onTap: () => Get.toNamed(AppRoutes.WALLET), // Navigate to Wallet
               ),
             ],
           ),
@@ -241,8 +217,8 @@ class ProfileMenuView extends GetView<ProfileController> {
                 if (iconAsset != null)
                   Image.asset(
                     iconAsset,
-                    width: 40.w,
-                    height: 40.h,
+                    width: 50.w,
+                    height: 50.h,
                     errorBuilder: (context, error, stackTrace) {
                       return Icon(icon, color: Colors.white, size: 40.sp);
                     },

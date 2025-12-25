@@ -21,6 +21,45 @@ class StorageService extends GetxService {
     return this;
   }
 
+
+  // ═══════════════════════ ACTIVE LIVE ═════════════════════════════════════
+
+  /// Save active live ID
+  Future<void> saveActiveLiveId(String liveId) async {
+    await _box.write('active_live_id', liveId);
+    await _box.write('active_live_time', DateTime.now().toIso8601String());
+  }
+
+  /// Get stored active live ID
+  String? getActiveLiveId() => _box.read('active_live_id');
+
+  /// Get when the live was started
+  DateTime? getActiveLiveTime() {
+    final timeStr = _box.read('active_live_time');
+    if (timeStr != null) {
+      return DateTime.tryParse(timeStr);
+    }
+    return null;
+  }
+
+  /// Remove active live ID
+  Future<void> removeActiveLiveId() async {
+    await _box.remove('active_live_id');
+    await _box.remove('active_live_time');
+  }
+
+  /// Check if there's a stored active live
+  bool hasStoredActiveLive() {
+    return _box.read('active_live_id') != null;
+  }
+
+
+  // ═══════════════════════ CLEAR ALL ═══════════════════════════════════════
+
+  Future<void> clearAll() async {
+    await _box.erase();
+  }
+
   // ═══════════════════════ TOKEN MANAGEMENT ═══════════════════════════════
 
   void saveToken(String token) {
@@ -102,9 +141,5 @@ class StorageService extends GetxService {
   void logout() {
     removeToken();
     removeUser();
-  }
-
-  void clearAll() {
-    _box.erase();
   }
 }

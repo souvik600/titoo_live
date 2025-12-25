@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../controllers/profile_controller.dart';
+import '../controllers/user_profile_controller.dart';
 
 class ProfileBinding extends Bindings {
   @override
@@ -8,5 +9,6 @@ class ProfileBinding extends Bindings {
       () => ProfileController(),
       fenix: true, // This will recreate the controller if it was disposed.
     );
+    Get.lazyPut<UserProfileController>(() => UserProfileController());
   }
 }

@@ -1,19 +1,20 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-enum FrameType {
-  none,
-  frame1,
-  frame2,
-  simpleRed,
-  simplegreen
-}
+enum FrameType { none, frame1, frame2, frame3, vip }
 
 class LiveStreamGridItem extends StatelessWidget {
   final String name;
   final String viewers;
   final String imageUrl;
   final FrameType frameType;
+  final bool isAudioOnly;
+  final String? country;
+  final String? countryCode;
+  final String? liveDuration;
+  final String? title;
+  final int? likeCount;
 
   const LiveStreamGridItem({
     super.key,
@@ -21,181 +22,77 @@ class LiveStreamGridItem extends StatelessWidget {
     required this.viewers,
     required this.imageUrl,
     this.frameType = FrameType.none,
+    this.isAudioOnly = false,
+    this.country,
+    this.countryCode,
+    this.liveDuration,
+    this.title,
+    this.likeCount,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Layer 1: IMAGE (Bottom - Slightly smaller to show frame)
-        _buildImage(),
-
-        // Layer 2: FRAME (Overlays on top of image)
-        _buildFrame(),
-
-        // Layer 3: OVERLAY CONTENT (Top - Badges, Name, Viewers)
-        _buildOverlayContent(),
-      ],
-    );
-  }
-
-  /// IMAGE - Base layer (inset to accommodate frame border)
-  Widget _buildImage() {
-    // Inset the image based on frame type to leave room for decorative border
-    final imageInset = _getFrameInset();
-
-    return Positioned(
-      top: imageInset,
-      left: imageInset,
-      right: imageInset,
-      bottom: imageInset,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8.r),
-        child: Image.network(
-          imageUrl,
-          fit: BoxFit.cover,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Container(
-              color: Colors.grey[900],
-              child: Center(
-                child: CircularProgressIndicator(
-                  value: loadingProgress.expectedTotalBytes != null
-                      ? loadingProgress.cumulativeBytesLoaded /
-                      loadingProgress.expectedTotalBytes!
-                      : null,
-                  strokeWidth: 2.w,
-                  color: Colors.white54,
-                ),
-              ),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) => Container(
-            color: Colors.grey[800],
-            child: Center(
-              child: Icon(
-                Icons.person,
-                color: Colors.white54,
-                size: 40.sp,
-              ),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
-        ),
+        ],
       ),
-    );
-  }
-
-  /// Get the inset amount based on frame type
-  double _getFrameInset() {
-    switch (frameType) {
-      case FrameType.frame1:
-      case FrameType.frame2:
-        return 16.w; // Larger inset for decorative frames
-      case FrameType.simpleRed:
-      case FrameType.simplegreen:
-        return 0.0; // No inset for simple borders
-      case FrameType.none:
-        return 0.0;
-    }
-  }
-
-  /// FRAME - Overlays on top of image with proper sizing
-  Widget _buildFrame() {
-    switch (frameType) {
-      case FrameType.frame1:
-        // return Positioned.fill(
-        //   child: Image.asset(
-        //     'assets/images/frame-1.png',
-        //     fit: BoxFit.fill, // Fill entire space for frame
-        //     errorBuilder: (context, error, stackTrace) => Container(
-        //       decoration: BoxDecoration(
-        //         borderRadius: BorderRadius.circular(12.r),
-        //         border: Border.all(color: Colors.grey, width: 3.w),
-        //       ),
-        //     ),
-        //   ),
-        // );
-
-      case FrameType.frame2:
-        // return Positioned.fill(
-        //   child: Image.asset(
-        //     'assets/images/frame-1.png', // Use correct frame-2 asset
-        //     fit: BoxFit.fill, // Fill entire space for frame
-        //     errorBuilder: (context, error, stackTrace) => Container(
-        //       decoration: BoxDecoration(
-        //         borderRadius: BorderRadius.circular(12.r),
-        //         border: Border.all(color: Colors.amber, width: 3.w),
-        //       ),
-        //     ),
-        //   ),
-        // );
-
-      case FrameType.simpleRed:
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: const Color(0xFFE63946),
-              width: 3.w,
-            ),
-          ),
-        );
-
-      case FrameType.simplegreen:
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: const Color(0xFF0B5211),
-              width: 2.w,
-            ),
-          ),
-        );
-      case FrameType.none:
-        return const SizedBox.shrink();
-    }
-  }
-
-  /// OVERLAY CONTENT - Top layer (badges, name, viewers)
-  Widget _buildOverlayContent() {
-    final frameInset = _getFrameInset();
-    final contentPadding = frameInset + 8.w;
-
-    return Positioned.fill(
-      child: Padding(
-        padding: EdgeInsets.all(contentPadding),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            // --- TOP ROW ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left: Video Call Tag + Flag
-                Row(
-                  children: [
-                    _buildVideoCallTag(),
-                    SizedBox(width: 0.w),
-                    _buildFlag(),
-                  ],
-                ),
-                // Right: Coins (only for frame2)
-                if (frameType == FrameType.frame2) _buildCoinsTag(),
-              ],
+            // Background Image or Audio Placeholder
+            _buildBackground(),
+
+            // Gradient Overlay
+            _buildGradientOverlay(),
+
+            // Frame Border
+            if (frameType != FrameType.none) _buildFrameBorder(),
+
+            // Live Badge
+            Positioned(
+              top: 8.h,
+              left: 8.w,
+              child: _buildLiveBadge(),
             ),
 
-            // --- BOTTOM ROW ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // Name with Flag
-                Expanded(child: _buildNameSection()),
-                // Viewer Count
-                _buildViewerCount(),
-              ],
+            // Viewer Count
+            Positioned(
+              top: 8.h,
+              right: 8.w,
+              child: _buildViewerCount(),
+            ),
+
+            // Audio Only Badge
+            if (isAudioOnly)
+              Positioned(
+                top: 36.h,
+                left: 8.w,
+                child: _buildAudioBadge(),
+              ),
+
+            // Country Flag
+            if (countryCode != null)
+              Positioned(
+                top: 36.h,
+                right: 8.w,
+                child: _buildCountryFlag(),
+              ),
+
+            // Bottom Info
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: _buildBottomInfo(),
             ),
           ],
         ),
@@ -203,23 +100,214 @@ class LiveStreamGridItem extends StatelessWidget {
     );
   }
 
-  Widget _buildVideoCallTag() {
+  Widget _buildBackground() {
+    if (isAudioOnly) {
+      return Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF1A1A2E),
+              const Color(0xFF16213E),
+              const Color(0xFF0F3460),
+            ],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Animated sound waves visualization
+              _buildSoundWaves(),
+              SizedBox(height: 16.h),
+              Icon(
+                Icons.headphones,
+                color: Colors.white.withOpacity(0.5),
+                size: 32.sp,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
+      fit: BoxFit.cover,
+      placeholder: (context, url) => Container(
+        color: Colors.grey[800],
+        child: Center(
+          child: CircularProgressIndicator(
+            color: const Color(0xFF850615),
+            strokeWidth: 2,
+          ),
+        ),
+      ),
+      errorWidget: (context, url, error) => Container(
+        color: Colors.grey[800],
+        child: Icon(
+          Icons.person,
+          color: Colors.grey[600],
+          size: 48.sp,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSoundWaves() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(5, (index) {
+        return Container(
+          margin: EdgeInsets.symmetric(horizontal: 2.w),
+          width: 4.w,
+          height: (20 + (index % 3) * 15).h,
+          decoration: BoxDecoration(
+            color: const Color(0xFF850615).withOpacity(0.7),
+            borderRadius: BorderRadius.circular(2.r),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildGradientOverlay() {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.5),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.transparent,
+            Colors.black.withOpacity(0.8),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFrameBorder() {
+    Color borderColor;
+    List<Color> gradientColors;
+
+    switch (frameType) {
+      case FrameType.frame1:
+        gradientColors = [
+          const Color(0xFFFFD700),
+          const Color(0xFFFFA500),
+          const Color(0xFFFFD700),
+        ];
+        borderColor = const Color(0xFFFFD700);
+        break;
+      case FrameType.frame2:
+        gradientColors = [
+          const Color(0xFF850615),
+          const Color(0xFFB91C3A),
+          const Color(0xFF850615),
+        ];
+        borderColor = const Color(0xFF850615);
+        break;
+      case FrameType.frame3:
+        gradientColors = [
+          const Color(0xFF00CED1),
+          const Color(0xFF20B2AA),
+          const Color(0xFF00CED1),
+        ];
+        borderColor = const Color(0xFF00CED1);
+        break;
+      case FrameType.vip:
+        gradientColors = [
+          const Color(0xFFFFD700),
+          const Color(0xFFB8860B),
+          const Color(0xFFFFD700),
+        ];
+        borderColor = const Color(0xFFFFD700);
+        break;
+      default:
+        return const SizedBox.shrink();
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: borderColor,
+          width: 3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: borderColor.withOpacity(0.5),
+            blurRadius: 8,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveBadge() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: Colors.red,
+        borderRadius: BorderRadius.circular(4.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.red.withOpacity(0.5),
+            blurRadius: 4,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6.w,
+            height: 6.w,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(width: 4.w),
+          Text(
+            'LIVE',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 10.sp,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewerCount() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.6),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.link, color: Colors.cyanAccent, size: 12.sp),
-          SizedBox(width: 3.w),
+          Icon(
+            Icons.visibility,
+            color: Colors.white,
+            size: 12.sp,
+          ),
+          SizedBox(width: 4.w),
           Text(
-            'Video call',
+            viewers,
             style: TextStyle(
               color: Colors.white,
-              fontSize: 9.sp,
+              fontSize: 11.sp,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -228,87 +316,181 @@ class LiveStreamGridItem extends StatelessWidget {
     );
   }
 
-  Widget _buildFlag() {
-    return Container(
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
-      ),
-      child: Text('🇧🇩', style: TextStyle(fontSize: 12.sp)),
-    );
-  }
-
-  Widget _buildCoinsTag() {
+  Widget _buildAudioBadge() {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12.r),
+        color: Colors.purple.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(4.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.monetization_on, color: Colors.amber, size: 14.sp),
-          SizedBox(width: 2.w),
-          Text(
-            '2k',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 10.sp,
-              fontWeight: FontWeight.bold,
-            ),
+          Icon(
+            Icons.mic,
+            color: Colors.white,
+            size: 10.sp,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNameSection() {
-    return Row(
-      children: [
-        Text('🇧🇩', style: TextStyle(fontSize: 12.sp)),
-        SizedBox(width: 4.w),
-        Flexible(
-          child: Text(
-            '$name ✌️',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.bold,
-              shadows: const [
-                Shadow(color: Colors.black, blurRadius: 4, offset: Offset(0, 1)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildViewerCount() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.visibility, color: Colors.white70, size: 12.sp),
           SizedBox(width: 3.w),
           Text(
-            viewers,
+            'AUDIO',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 11.sp,
+              fontSize: 8.sp,
               fontWeight: FontWeight.bold,
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildCountryFlag() {
+    // You can use a flag package or emoji
+    String flagEmoji = countryCodeToEmoji(countryCode ?? '');
+
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(4.r),
+      ),
+      child: Text(
+        flagEmoji,
+        style: TextStyle(fontSize: 14.sp),
+      ),
+    );
+  }
+
+  String countryCodeToEmoji(String countryCode) {
+    if (countryCode.length != 2) return '🌍';
+
+    final int firstLetter = countryCode.codeUnitAt(0) - 0x41 + 0x1F1E6;
+    final int secondLetter = countryCode.codeUnitAt(1) - 0x41 + 0x1F1E6;
+
+    return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+  }
+
+  Widget _buildBottomInfo() {
+    return Container(
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black.withOpacity(0.9),
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Title (if available)
+          if (title != null && title!.isNotEmpty) ...[
+            Text(
+              title!,
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 11.sp,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            SizedBox(height: 2.h),
+          ],
+
+          // Host name
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (frameType == FrameType.vip) ...[
+                SizedBox(width: 4.w),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                    ),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Text(
+                    'VIP',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 8.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+
+          // Stats row
+          SizedBox(height: 4.h),
+          Row(
+            children: [
+              // Likes
+              if (likeCount != null && likeCount! > 0) ...[
+                Icon(
+                  Icons.favorite,
+                  color: Colors.red[400],
+                  size: 12.sp,
+                ),
+                SizedBox(width: 3.w),
+                Text(
+                  _formatCount(likeCount!),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11.sp,
+                  ),
+                ),
+                SizedBox(width: 10.w),
+              ],
+
+              // Duration
+              if (liveDuration != null && liveDuration!.isNotEmpty) ...[
+                Icon(
+                  Icons.access_time,
+                  color: Colors.white54,
+                  size: 12.sp,
+                ),
+                SizedBox(width: 3.w),
+                Text(
+                  liveDuration!,
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 11.sp,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatCount(int count) {
+    if (count >= 1000000) {
+      return '${(count / 1000000).toStringAsFixed(1)}M';
+    } else if (count >= 1000) {
+      return '${(count / 1000).toStringAsFixed(1)}K';
+    }
+    return count.toString();
   }
 }

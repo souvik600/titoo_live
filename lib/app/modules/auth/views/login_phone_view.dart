@@ -5,18 +5,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pinput/pinput.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:titoo_live/app/modules/auth/controllers/auth_controller.dart';
+import 'package:titoo_live/app/modules/auth/controllers/phone_auth_controller.dart';
 import 'package:titoo_live/core/theme/app_colors.dart';
 
-class LoginPhoneView extends GetView<AuthController> {
+class LoginPhoneView extends StatelessWidget {
   LoginPhoneView({super.key});
 
-  final _phoneController = TextEditingController();
-  final _pinController = TextEditingController();
-
-  final RxBool _isOtpSent = false.obs;
-  final RxInt _resendTimer = 0.obs;
-  final RxString _countryCode = '+880'.obs;
-  final RxString _phoneError = ''.obs;
+  final authController = Get.find<AuthController>();
+  final phoneAuthController = Get.put(PhoneAuthController());
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +25,8 @@ class LoginPhoneView extends GetView<AuthController> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
           onPressed: () {
-            controller.resetOtpStatus();
+            phoneAuthController.resetState();
+            authController.resetOtpStatus();
             Get.back();
           },
         ),
@@ -45,19 +42,13 @@ class LoginPhoneView extends GetView<AuthController> {
 
           // Content
           SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: Obx(() {
-                    if (_isOtpSent.value) {
-                      return _buildOtpView();
-                    } else {
-                      return _buildPhoneInputView();
-                    }
-                  }),
-                ),
-              ],
-            ),
+            child: Obx(() {
+              if (phoneAuthController.isOtpSent.value) {
+                return _buildOtpView();
+              } else {
+                return _buildPhoneInputView();
+              }
+            }),
           ),
         ],
       ),
@@ -74,7 +65,6 @@ class LoginPhoneView extends GetView<AuthController> {
         children: [
           SizedBox(height: 20.h),
 
-          // Title
           Text(
             'Enter your mobile number',
             style: TextStyle(
@@ -87,7 +77,6 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 8.h),
 
-          // Subtitle
           Text(
             'We will send an OTP verification to your number.',
             style: TextStyle(
@@ -99,15 +88,13 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 40.h),
 
-          // Phone Input Field
           _buildPhoneInputField(),
 
-          // Error Message
-          Obx(() => _phoneError.value.isNotEmpty
+          Obx(() => phoneAuthController.phoneError.value.isNotEmpty
               ? Padding(
             padding: EdgeInsets.only(top: 8.h, left: 4.w),
             child: Text(
-              _phoneError.value,
+              phoneAuthController.phoneError.value,
               style: TextStyle(
                 fontSize: 12.sp,
                 color: Colors.red.shade300,
@@ -118,21 +105,28 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 40.h),
 
-          // Send Code Button
           Obx(() => ElevatedButton(
-            onPressed: controller.otpStatus.value == OtpStatus.sending
+            onPressed: authController.otpStatus.value == OtpStatus.sending
                 ? null
-                : _handleSendOtp,
+                : () => phoneAuthController.sendOtp(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
+              disabledBackgroundColor:
+              AppColors.primary.withValues(alpha: 0.5),
               minimumSize: Size(double.infinity, 52.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),
             ),
-            child: controller.otpStatus.value == OtpStatus.sending
-                ? const CircularProgressIndicator(color: Colors.white)
+            child: authController.otpStatus.value == OtpStatus.sending
+                ? SizedBox(
+              height: 24.h,
+              width: 24.h,
+              child: const CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            )
                 : Text(
               'Send Code',
               style: TextStyle(
@@ -162,7 +156,6 @@ class LoginPhoneView extends GetView<AuthController> {
       ),
       child: Row(
         children: [
-          // Country Code Picker
           InkWell(
             onTap: _showCountryPicker,
             borderRadius: BorderRadius.only(
@@ -174,7 +167,7 @@ class LoginPhoneView extends GetView<AuthController> {
               child: Row(
                 children: [
                   Obx(() => Text(
-                    _countryCode.value,
+                    phoneAuthController.countryCode.value,
                     style: TextStyle(
                       fontSize: 16.sp,
                       color: AppColors.textWhite,
@@ -191,17 +184,15 @@ class LoginPhoneView extends GetView<AuthController> {
             ),
           ),
 
-          // Divider
           Container(
             width: 1,
             height: 30.h,
             color: Colors.white.withValues(alpha: 0.2),
           ),
 
-          // Phone Number Input
           Expanded(
             child: TextField(
-              controller: _phoneController,
+              controller: phoneAuthController.phoneController,
               keyboardType: TextInputType.phone,
               style: TextStyle(
                 fontSize: 16.sp,
@@ -220,15 +211,13 @@ class LoginPhoneView extends GetView<AuthController> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(15),
               ],
-              onChanged: (_) => _phoneError.value = '',
+              onChanged: (_) => phoneAuthController.phoneError.value = '',
             ),
           ),
         ],
       ),
     );
   }
-
-
 
   // ═══════════════════════ OTP VIEW ════════════════════════════════════════
 
@@ -252,10 +241,7 @@ class LoginPhoneView extends GetView<AuthController> {
     );
 
     final focusedPinTheme = defaultPinTheme.copyDecorationWith(
-      border: Border.all(
-        color: AppColors.accent,
-        width: 2,
-      ),
+      border: Border.all(color: AppColors.accent, width: 2),
       boxShadow: [
         BoxShadow(
           color: AppColors.accent.withValues(alpha: 0.2),
@@ -268,10 +254,7 @@ class LoginPhoneView extends GetView<AuthController> {
     final submittedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration?.copyWith(
         color: AppColors.accent.withValues(alpha: 0.1),
-        border: Border.all(
-          color: AppColors.accent,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.accent, width: 1),
       ),
     );
 
@@ -282,7 +265,6 @@ class LoginPhoneView extends GetView<AuthController> {
         children: [
           SizedBox(height: 20.h),
 
-          // Header Icon
           Container(
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
@@ -298,7 +280,6 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 24.h),
 
-          // Title
           Text(
             'Confirm your number',
             style: TextStyle(
@@ -311,23 +292,21 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 8.h),
 
-          // Subtitle
-          Text(
-            'Enter the 6-digit code we sent to ${_countryCode.value} ${_phoneController.text}',
+          Obx(() => Text(
+            'Enter the 6-digit code we sent to ${phoneAuthController.countryCode.value} ${phoneAuthController.phoneController.text}',
             style: TextStyle(
               fontSize: 14.sp,
               color: AppColors.textGray,
               height: 1.4,
             ),
-          ),
+          )),
 
           SizedBox(height: 40.h),
 
-          // PIN Input
           Center(
             child: Pinput(
               length: 6,
-              controller: _pinController,
+              controller: phoneAuthController.pinController,
               defaultPinTheme: defaultPinTheme,
               focusedPinTheme: focusedPinTheme,
               submittedPinTheme: submittedPinTheme,
@@ -335,24 +314,18 @@ class LoginPhoneView extends GetView<AuthController> {
                 border: Border.all(color: Colors.red, width: 1),
               ),
               showCursor: true,
-              onCompleted: (pin) => _handleVerifyOtp(),
-              validator: (value) {
-                if (value == null || value.length != 6) {
-                  return 'Please enter complete OTP';
-                }
-                return null;
-              },
+              onCompleted: (pin) => phoneAuthController.verifyOtp(),
+              autofocus: true,
             ),
           ),
 
           SizedBox(height: 30.h),
 
-          // Resend Timer
           Center(
             child: Obx(() {
-              if (_resendTimer.value > 0) {
+              if (phoneAuthController.resendTimer.value > 0) {
                 return Text(
-                  'Resend code in ${_resendTimer.value}s',
+                  'Resend code in ${phoneAuthController.resendTimer.value}s',
                   style: TextStyle(
                     fontSize: 14.sp,
                     color: AppColors.textGray,
@@ -360,7 +333,7 @@ class LoginPhoneView extends GetView<AuthController> {
                 );
               } else {
                 return TextButton(
-                  onPressed: _handleResendOtp,
+                  onPressed: () => phoneAuthController.resendOtp(),
                   child: Text(
                     'Resend Code',
                     style: TextStyle(
@@ -376,10 +349,9 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 20.h),
 
-          // Change Number Button
           Center(
             child: TextButton.icon(
-              onPressed: _handleChangeNumber,
+              onPressed: () => phoneAuthController.changeNumber(),
               icon: Icon(
                 Icons.edit_outlined,
                 color: AppColors.textGray,
@@ -397,21 +369,28 @@ class LoginPhoneView extends GetView<AuthController> {
 
           SizedBox(height: 30.h),
 
-          // Verify Button
           Obx(() => ElevatedButton(
-            onPressed: controller.otpStatus.value == OtpStatus.verifying
+            onPressed: authController.otpStatus.value == OtpStatus.verifying
                 ? null
-                : _handleVerifyOtp,
+                : () => phoneAuthController.verifyOtp(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
+              disabledBackgroundColor:
+              AppColors.primary.withValues(alpha: 0.5),
               minimumSize: Size(double.infinity, 52.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),
             ),
-            child: controller.otpStatus.value == OtpStatus.verifying
-                ? const CircularProgressIndicator(color: Colors.white)
+            child: authController.otpStatus.value == OtpStatus.verifying
+                ? SizedBox(
+              height: 24.h,
+              width: 24.h,
+              child: const CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            )
                 : Text(
               'Confirm & Continue',
               style: TextStyle(
@@ -421,12 +400,14 @@ class LoginPhoneView extends GetView<AuthController> {
               ),
             ),
           )),
+
+          SizedBox(height: 30.h),
         ],
       ),
     );
   }
 
-  // ═══════════════════════ HELPER METHODS ══════════════════════════════════
+  // ═══════════════════════ COUNTRY PICKER ══════════════════════════════════
 
   void _showCountryPicker() {
     Get.dialog(
@@ -454,7 +435,7 @@ class LoginPhoneView extends GetView<AuthController> {
               Divider(color: Colors.white.withValues(alpha: 0.2)),
               CountryCodePicker(
                 onChanged: (countryCode) {
-                  _countryCode.value = countryCode.dialCode ?? '+880';
+                  phoneAuthController.setCountryCode(countryCode.dialCode ?? '+880');
                   Get.back();
                 },
                 initialSelection: 'BD',
@@ -489,93 +470,5 @@ class LoginPhoneView extends GetView<AuthController> {
         ),
       ),
     );
-  }
-
-  Future<void> _handleSendOtp() async {
-    _phoneError.value = '';
-
-    final phone = _phoneController.text.trim();
-
-    if (phone.isEmpty) {
-      _phoneError.value = 'Please enter your phone number';
-      return;
-    }
-
-    if (phone.length < 8) {
-      _phoneError.value = 'Please enter a valid phone number';
-      return;
-    }
-
-    final fullPhone = _countryCode.value + phone;
-
-    final success = await controller.requestOtp(fullPhone);
-
-    if (success) {
-      _isOtpSent.value = true;
-      _startResendTimer();
-    }
-  }
-
-  Future<void> _handleVerifyOtp() async {
-    final otp = _pinController.text;
-
-    if (otp.length != 6) {
-      Get.snackbar(
-        'Error',
-        'Please enter complete OTP',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
-      return;
-    }
-
-    final fullPhone = _countryCode.value + _phoneController.text.trim();
-
-    final success = await controller.verifyOtp(
-      phone: fullPhone,
-      code: otp,
-    );
-
-    if (success) {
-      _phoneController.clear();
-      _pinController.clear();
-      // Navigation handled in controller
-    }
-  }
-
-  Future<void> _handleResendOtp() async {
-    final fullPhone = _countryCode.value + _phoneController.text.trim();
-    final success = await controller.requestOtp(fullPhone);
-
-    if (success) {
-      _pinController.clear();
-      _resendTimer.value = 60;
-      _startResendTimer();
-    }
-  }
-
-  void _handleChangeNumber() {
-    _isOtpSent.value = false;
-    _pinController.clear();
-    controller.resetOtpStatus();
-  }
-
-  void _startResendTimer() {
-    _resendTimer.value = 60;
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (_resendTimer.value > 0) {
-        _resendTimer.value--;
-        return true;
-      }
-      return false;
-    });
-  }
-
-  @override
-  void dispose() {
-    _phoneController.dispose();
-    _pinController.dispose();
   }
 }

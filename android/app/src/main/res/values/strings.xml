@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Titoo Live</string>
+    <string name="app_name">TitooLive</string>
+    <string name="google_client_id">921762012028-4fuiqo352iuvokpjbo6p91s6qgpeuhv6.apps.googleusercontent.com</string>
 
     <!-- FACEBOOK LOGIN -->
     <!-- IMPORTANT: Replace with your actual Facebook App ID and Client Token -->
-    <string name="facebook_app_id">YOUR_FACEBOOK_APP_ID</string>
-    <string name="facebook_client_token">YOUR_FACEBOOK_CLIENT_TOKEN</string>
-    
+    <string name="facebook_app_id">749757714198470</string>
+    <string name="facebook_client_token">53709d307e820c8dd32d0aa3adddd690</string>
+
     <!-- This should be "fb" followed by your App ID -->
-    <string name="fb_login_protocol_scheme">fbYOUR_FACEBOOK_APP_ID</string>
+    <string name="fb_login_protocol_scheme">fb749757714198470</string>
 </resources>

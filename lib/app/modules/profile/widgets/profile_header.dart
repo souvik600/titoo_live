@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:country_flags/country_flags.dart';
 import '../../../data/models/user_model.dart';
+import '../../../routes/app_routes.dart';
 
 class ProfileHeader extends StatelessWidget {
   final UserModel user;
@@ -81,8 +83,8 @@ class ProfileHeader extends StatelessWidget {
                           Row(
                             children: [
                               IconButton(
-                                icon: Icon(Icons.edit_outlined, color: Colors.white, size: 26.sp),
-                                onPressed: onEdit,
+                                  icon: Icon(Icons.edit_outlined, color: Colors.white, size: 26.sp),
+                                  onPressed: (){Get.toNamed(AppRoutes.SETTINGS);}
                               ),
                               IconButton(
                                 icon: Icon(Icons.more_horiz, color: Colors.white, size: 28.sp),
@@ -99,7 +101,7 @@ class ProfileHeader extends StatelessWidget {
                               border: Border.all(color: Colors.white, width: 2.5),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.15),
+                                  color: Colors.black.withValues(alpha: 0.15),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -127,7 +129,7 @@ class ProfileHeader extends StatelessWidget {
                   ),
                 ),
 
-                // Profile avatar section
+                // Profile avatar section with country flag
                 Stack(
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
@@ -151,7 +153,7 @@ class ProfileHeader extends StatelessWidget {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.4),
+                              color: Colors.black.withValues(alpha: 0.4),
                               blurRadius: 25,
                               spreadRadius: 5,
                             ),
@@ -175,6 +177,8 @@ class ProfileHeader extends StatelessWidget {
                       ),
                     ),
 
+
+
                     // Camera icon
                     Positioned(
                       bottom: 5.h,
@@ -185,7 +189,7 @@ class ProfileHeader extends StatelessWidget {
                           padding: EdgeInsets.all(4.w),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.black.withOpacity(0.6),
+                            color: Colors.black.withValues(alpha: 0.6),
                           ),
                           child: Icon(
                             Icons.camera_alt,
@@ -200,35 +204,47 @@ class ProfileHeader extends StatelessWidget {
 
                 SizedBox(height: 20.h),
 
-                // ID section with copy button
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // Country flag on the left
+                    if (user.county != null && user.county!.isNotEmpty) ...[
+                      Container(
+                        width: 28.w,
+                        height: 20.h,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4.r),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.4),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3.r),
+                          child: CountryFlag.fromCountryCode(
+                            _getCountryCode(user.county!),
+                          ),
+                        ),
+                      ),
+
+                    ],
+
+                    // ID Container
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(8.r),
+                        borderRadius: BorderRadius.circular(20.r),
+
                       ),
                       child: Row(
                         children: [
-                          // Pakistan flag (or make it dynamic based on user country)
-                          Container(
-                            width: 18.w,
-                            height: 14.h,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF037734),
-                              borderRadius: BorderRadius.circular(2.r),
-                            ),
-                            child: Center(
-                              child: Icon(
-                                Icons.circle,
-                                color: Colors.red,
-                                size: 10.sp,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 6.w),
                           Text(
                             'ID:${user.id ?? 'N/A'}',
                             style: TextStyle(
@@ -241,7 +257,10 @@ class ProfileHeader extends StatelessWidget {
                         ],
                       ),
                     ),
-                    SizedBox(width: 10.w),
+
+                    SizedBox(width: 8.w),
+
+                    // Copy button
                     GestureDetector(
                       onTap: () {
                         Clipboard.setData(ClipboardData(text: user.id?.toString() ?? 'N/A'));
@@ -250,7 +269,7 @@ class ProfileHeader extends StatelessWidget {
                           'ID copied to clipboard',
                           snackPosition: SnackPosition.BOTTOM,
                           duration: const Duration(seconds: 2),
-                          backgroundColor: Colors.white.withOpacity(0.9),
+                          backgroundColor: Colors.white.withValues(alpha: 0.9),
                           colorText: Colors.black,
                           margin: EdgeInsets.all(16.w),
                         );
@@ -258,8 +277,12 @@ class ProfileHeader extends StatelessWidget {
                       child: Container(
                         padding: EdgeInsets.all(6.w),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6.r),
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(8.r),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.3),
+                            width: 1,
+                          ),
                         ),
                         child: Icon(Icons.copy, color: Colors.white, size: 18.sp),
                       ),
@@ -268,16 +291,19 @@ class ProfileHeader extends StatelessWidget {
                 ),
 
                 SizedBox(height: 14.h),
-
-                // User name
-                Text(
-                  user.name ?? 'User',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26.sp,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      user.name ?? 'User',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26.sp,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
                 ),
 
                 SizedBox(height: 16.h),
@@ -297,7 +323,7 @@ class ProfileHeader extends StatelessWidget {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: _getGenderColor(user.gender).withOpacity(0.4),
+                            color: _getGenderColor(user.gender).withValues(alpha: 0.4),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -333,7 +359,7 @@ class ProfileHeader extends StatelessWidget {
                         TextSpan(
                           text: user.bio ?? 'No bio yet.',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.95),
+                            color: Colors.white.withValues(alpha: 0.95),
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w400,
                             fontFamily: 'Roboto',
@@ -351,6 +377,66 @@ class ProfileHeader extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // Convert country name to ISO 3166-1 alpha-2 code
+  String _getCountryCode(String countryName) {
+    final countryMap = {
+      'bangladesh': 'BD',
+      'india': 'IN',
+      'pakistan': 'PK',
+      'united states': 'US',
+      'usa': 'US',
+      'united kingdom': 'GB',
+      'uk': 'GB',
+      'canada': 'CA',
+      'australia': 'AU',
+      'germany': 'DE',
+      'france': 'FR',
+      'italy': 'IT',
+      'spain': 'ES',
+      'japan': 'JP',
+      'china': 'CN',
+      'brazil': 'BR',
+      'mexico': 'MX',
+      'russia': 'RU',
+      'south korea': 'KR',
+      'indonesia': 'ID',
+      'turkey': 'TR',
+      'saudi arabia': 'SA',
+      'netherlands': 'NL',
+      'switzerland': 'CH',
+      'sweden': 'SE',
+      'poland': 'PL',
+      'belgium': 'BE',
+      'norway': 'NO',
+      'austria': 'AT',
+      'ireland': 'IE',
+      'denmark': 'DK',
+      'finland': 'FI',
+      'portugal': 'PT',
+      'greece': 'GR',
+      'czech republic': 'CZ',
+      'romania': 'RO',
+      'vietnam': 'VN',
+      'philippines': 'PH',
+      'thailand': 'TH',
+      'malaysia': 'MY',
+      'singapore': 'SG',
+      'egypt': 'EG',
+      'south africa': 'ZA',
+      'nigeria': 'NG',
+      'argentina': 'AR',
+      'colombia': 'CO',
+      'chile': 'CL',
+      'peru': 'PE',
+      'venezuela': 'VE',
+      'ukraine': 'UA',
+      'new zealand': 'NZ',
+    };
+
+    String normalized = countryName.toLowerCase().trim();
+    return countryMap[normalized] ?? 'BD'; // Default to Bangladesh
   }
 
   Widget _buildAvatar() {
@@ -405,7 +491,7 @@ class ProfileHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.4),
+            color: color.withValues(alpha: 0.4),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
